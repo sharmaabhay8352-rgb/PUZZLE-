@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Damdar 3D Slide Puzzle</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Poppins:wght@400;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #050510;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #stars {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #ui {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+
+    .title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.1rem, 4vw, 1.8rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #00f5ff, #ff00aa, #00f5ff);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 3s linear infinite;
+      text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+      letter-spacing: 1px;
+    }
+
+    @keyframes shine {
+      to { background-position: 200% center; }
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-box {
+      background: rgba(0, 20, 40, 0.75);
+      border: 1px solid rgba(0, 245, 255, 0.4);
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 90px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 15px rgba(0, 245, 255, 0.15);
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: #88ccff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #00f5ff;
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    button {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: 0.5s;
+    }
+
+    button:hover::before {
+      left: 100%;
+    }
+
+    #shuffleBtn {
+      background: linear-gradient(135deg, #ff00aa, #ff5500);
+      color: white;
+      box-shadow: 0 0 20px rgba(255, 0, 170, 0.5);
+    }
+
+    #shuffleBtn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(255, 0, 170, 0.8);
+    }
+
+    #hintBtn {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: white;
+      box-shadow: 0 0 20px rgba(0, 198, 255, 0.5);
+    }
+
+    #hintBtn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(0, 198, 255, 0.8);
+    }
+
+    #resetBtn {
+      background: linear-gradient(135deg, #7b2ff7, #f107a3);
+      color: white;
+      box-shadow: 0 0 20px rgba(123, 47, 247, 0.5);
+    }
+
+    #resetBtn:hover {
+      transform: scale(1.05);
+    }
+
+    #winModal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    #winModal.show {
+      display: flex;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .win-box {
+      background: linear-gradient(145deg, #0a1a2f, #051020);
+      border: 2px solid #00f5ff;
+      border-radius: 24px;
+      padding: 40px 30px;
+      text-align: center;
+      max-width: 90%;
+      width: 360px;
+      box-shadow: 0 0 60px rgba(0, 245, 255, 0.4);
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .win-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #00f5ff, #ff00aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .win-stats {
+      margin: 20px 0;
+      font-size: 1.1rem;
+      color: #aaddff;
+    }
+
+    .win-stats span {
+      color: #00f5ff;
+      font-weight: 700;
+    }
+
+    #playAgainBtn {
+      background: linear-gradient(135deg, #00f5ff, #0077ff);
+      color: #000;
+      font-weight: 700;
+      margin-top: 10px;
+      padding: 14px 32px;
+    }
+
+    #instructions {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 20, 40, 0.8);
+      border: 1px solid rgba(0, 245, 255, 0.3);
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      color: #88ccff;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      max-width: 90%;
+      backdrop-filter: blur(6px);
+    }
+
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      color: #00f5ff;
+      z-index: 20;
+    }
+
+    @media (max-width: 500px) {
+      .stat-box {
+        min-width: 70px;
+        padding: 6px 10px;
+      }
+      .stat-value {
+        font-size: 1rem;
+      }
+      button {
+        padding: 10px 16px;
+        font-size: 0.75rem;
+      }
+      #instructions {
+        bottom: 80px;
+        font-size: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stars"></div>
+  <div id="loading">Loading 3D Puzzle...</div>
+
+  <div id="ui">
+    <div class="top-bar">
+      <div class="title">DAMDAR 3D PUZZLE</div>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">Moves</div>
+          <div class="stat-value" id="moves">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Time</div>
+          <div class="stat-value" id="timer">00:00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button id="shuffleBtn">🔀 Shuffle</button>
+      <button id="hintBtn">💡 Hint</button>
+      <button id="resetBtn">🔄 Reset</button>
+    </div>
+  </div>
+
+  <div id="instructions">
+    Tiles ko click/tap karke slide karo • Goal: 1-8 order mein arrange karo
+  </div>
+
+  <div id="winModal">
+    <div class="win-box">
+      <div class="win-title">🎉 JEET GAYE!</div>
+      <div class="win-stats">
+        Moves: <span id="finalMoves">0</span><br>
+        Time: <span id="finalTime">00:00</span>
+      </div>
+      <button id="playAgainBtn">Phir Se Khelo</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const SIZE = 3;
+    const TILE_SIZE = 1.1;
+    const GAP = 0.08;
+    const BOARD_Y = 0;
+
+    let scene, camera, renderer, raycaster, mouse;
+    let tiles = [];
+    let board = [];
+    let emptyPos = { r: 2, c: 2 };
+    let moves = 0;
+    let startTime = null;
+    let timerInterval = null;
+    let isAnimating = false;
+    let gameWon = false;
+    let hintTile = null;
+
+    function init() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050510);
+      scene.fog = new THREE.FogExp2(0x050510, 0.035);
+
+      const aspect = window.innerWidth / window.innerHeight;
+      camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
+      camera.position.set(0, 5.5, 7.5);
+      camera.lookAt(0, 0, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const ambient = new THREE.AmbientLight(0x404060, 0.6);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(5, 12, 8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const point1 = new THREE.PointLight(0x00f5ff, 1.5, 20);
+      point1.position.set(-4, 4, 4);
+      scene.add(point1);
+
+      const point2 = new THREE.PointLight(0xff00aa, 1.2, 20);
+      point2.position.set(4, 3, -3);
+      scene.add(point2);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      createBoardBase();
+      createTiles();
+
+      window.addEventListener('resize', onResize);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      document.getElementById('shuffleBtn').addEventListener('click', shuffleBoard);
+      document.getElementById('hintBtn').addEventListener('click', showHint);
+      document.getElementById('resetBtn').addEventListener('click', resetBoard);
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        document.getElementById('winModal').classList.remove('show');
+        shuffleBoard();
+      });
+
+      shuffleBoard(true);
+      document.getElementById('loading').style.display = 'none';
+      animate();
+    }
+
+    function createBoardBase() {
+      const geo = new THREE.BoxGeometry(SIZE * TILE_SIZE + 0.3, 0.25, SIZE * TILE_SIZE + 0.3);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x0a1525,
+        metalness: 0.7,
+        roughness: 0.3,
+        emissive: 0x001122
+      });
+      const base = new THREE.Mesh(geo, mat);
+      base.position.y = -0.2;
+      base.receiveShadow = true;
+      scene.add(base);
+
+      const edgeGeo = new THREE.EdgesGeometry(geo);
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.6 });
+      const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+      base.add(edges);
+    }
+
+    function createTiles() {
+      tiles.forEach(t => scene.remove(t));
+      tiles = [];
+
+      board = [];
+      let num = 1;
+      for (let r = 0; r < SIZE; r++) {
+        board[r] = [];
+        for (let c = 0; c < SIZE; c++) {
+          if (r === SIZE - 1 && c === SIZE - 1) {
+            board[r][c] = 0;
+          } else {
+            board[r][c] = num++;
+          }
+        }
+      }
+      emptyPos = { r: SIZE - 1, c: SIZE - 1 };
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const val = board[r][c];
+          if (val === 0) continue;
+
+          const mesh = createTileMesh(val);
+          positionTile(mesh, r, c);
+          mesh.userData = { value: val, row: r, col: c };
+          scene.add(mesh);
+          tiles.push(mesh);
+        }
+      }
+    }
+
+    function createTileMesh(value) {
+      const geo = new THREE.BoxGeometry(TILE_SIZE - GAP, 0.35, TILE_SIZE - GAP);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 256, 256);
+      const colors = [
+        ['#00f5ff', '#0077ff'],
+        ['#ff00aa', '#ff5500'],
+        ['#00ff88', '#00aa55'],
+        ['#ffee00', '#ff9900'],
+        ['#aa00ff', '#5500aa'],
+        ['#00aaff', '#0055ff'],
+        ['#ff4488', '#aa0022'],
+        ['#44ffaa', '#00aa66']
+      ];
+      const col = colors[(value - 1) % colors.length];
+      grad.addColorStop(0, col[0]);
+      grad.addColorStop(1, col[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 140px Orbitron, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 15;
+      ctx.fillText(value.toString(), 128, 140);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.anisotropy = 8;
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: texture,
+        metalness: 0.4,
+        roughness: 0.35,
+        emissive: new THREE.Color(col[0]).multiplyScalar(0.15)
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const sideMat = new THREE.MeshStandardMaterial({
+        color: 0x111122,
+        metalness: 0.6,
+        roughness: 0.4
+      });
+      mesh.material = [sideMat, sideMat, mat, sideMat, sideMat, sideMat];
+
+      return mesh;
+    }
+
+    function positionTile(mesh, r, c) {
+      const offset = (SIZE - 1) * TILE_SIZE / 2;
+      mesh.position.x = c * TILE_SIZE - offset;
+      mesh.position.y = BOARD_Y + 0.18;
+      mesh.position.z = r * TILE_SIZE - offset;
+      mesh.userData.row = r;
+      mesh.userData.col = c;
+    }
+
+    function getNeighbors(r, c) {
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      const res = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
+          res.push({ r: nr, c: nc });
+        }
+      }
+      return res;
+    }
+
+    function canMove(r, c) {
+      return Math.abs(r - emptyPos.r) + Math.abs(c - emptyPos.c) === 1;
+    }
+
+    function moveTile(r, c) {
+      if (isAnimating || gameWon) return;
+      if (!canMove(r, c)) return;
+
+      const tile = tiles.find(t => t.userData.row === r && t.userData.col === c);
+      if (!tile) return;
+
+      isAnimating = true;
+
+      board[emptyPos.r][emptyPos.c] = board[r][c];
+      board[r][c] = 0;
+
+      const oldEmpty = { ...emptyPos };
+      emptyPos = { r, c };
+
+      const targetX = oldEmpty.c * TILE_SIZE - (SIZE - 1) * TILE_SIZE / 2;
+      const targetZ = oldEmpty.r * TILE_SIZE - (SIZE - 1) * TILE_SIZE / 2;
+
+      const startPos = tile.position.clone();
+      const startY = startPos.y;
+      let progress = 0;
+
+      function anim() {
+        progress += 0.12;
+        if (progress >= 1) {
+          tile.position.x = targetX;
+          tile.position.z = targetZ;
+          tile.position.y = startY;
+          tile.userData.row = oldEmpty.r;
+          tile.userData.col = oldEmpty.c;
+          isAnimating = false;
+          moves++;
+          document.getElementById('moves').textContent = moves;
+          if (!startTime) startTimer();
+          checkWin();
+          return;
+        }
+        const t = 1 - Math.pow(1 - progress, 3);
+        tile.position.x = startPos.x + (targetX - startPos.x) * t;
+        tile.position.z = startPos.z + (targetZ - startPos.z) * t;
+        tile.position.y = startY + Math.sin(t * Math.PI) * 0.25;
+        tile.rotation.x = Math.sin(t * Math.PI) * 0.15;
+        tile.rotation.z = Math.sin(t * Math.PI) * 0.1;
+
+        requestAnimationFrame(anim);
+      }
+      anim();
+    }
+
+    function checkWin() {
+      let n = 1;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (r === SIZE - 1 && c === SIZE - 1) {
+            if (board[r][c] !== 0) return;
+          } else {
+            if (board[r][c] !== n++) return;
+          }
+        }
+      }
+      gameWon = true;
+      stopTimer();
+      document.getElementById('finalMoves').textContent = moves;
+      document.getElementById('finalTime').textContent = document.getElementById('timer').textContent;
+      setTimeout(() => {
+        document.getElementById('winModal').classList.add('show');
+        celebrate();
+      }, 400);
+    }
+
+    function shuffleBoard(silent = false) {
+      if (isAnimating) return;
+      gameWon = false;
+      document.getElementById('winModal').classList.remove('show');
+
+      createTiles();
+
+      let lastDir = null;
+      for (let i = 0; i < 80; i++) {
+        const neighbors = getNeighbors(emptyPos.r, emptyPos.c);
+        let choices = neighbors;
+        if (lastDir && Math.random() > 0.3) {
+          choices = neighbors.filter(n => !(n.r === emptyPos.r - lastDir.dr && n.c === emptyPos.c - lastDir.dc));
+          if (choices.length === 0) choices = neighbors;
+        }
+        const pick = choices[Math.floor(Math.random() * choices.length)];
+        const dr = pick.r - emptyPos.r;
+        const dc = pick.c - emptyPos.c;
+
+        board[emptyPos.r][emptyPos.c] = board[pick.r][pick.c];
+        board[pick.r][pick.c] = 0;
+
+        const tile = tiles.find(t => t.userData.row === pick.r && t.userData.col === pick.c);
+        if (tile) {
+          positionTile(tile, emptyPos.r, emptyPos.c);
+        }
+
+        emptyPos = { r: pick.r, c: pick.c };
+        lastDir = { dr, dc };
+      }
+
+      moves = 0;
+      document.getElementById('moves').textContent = '0';
+      stopTimer();
+      document.getElementById('timer').textContent = '00:00';
+      startTime = null;
+
+      if (!silent) {
+        tiles.forEach(t => {
+          t.scale.set(0.85, 0.85, 0.85);
+          setTimeout(() => {
+            t.scale.set(1, 1, 1);
+          }, 150);
+        });
+      }
+    }
+
+    function resetBoard() {
+      if (isAnimating) return;
+      gameWon = false;
+      document.getElementById('winModal').classList.remove('show');
+      createTiles();
+      moves = 0;
+      document.getElementById('moves').textContent = '0';
+      stopTimer();
+      document.getElementById('timer').textContent = '00:00';
+      startTime = null;
+    }
+
+    function showHint() {
+      if (isAnimating || gameWon) return;
+      const movable = [];
+      for (const t of tiles) {
+        if (canMove(t.userData.row, t.userData.col)) {
+          movable.push(t);
+        }
+      }
+      if (movable.length === 0) return;
+
+      let best = movable[0];
+      for (const t of movable) {
+        const correctR = Math.floor((t.userData.value - 1) / SIZE);
+        const correctC = (t.userData.value - 1) % SIZE;
+        if (t.userData.row !== correctR || t.userData.col !== correctC) {
+          best = t;
+          break;
+        }
+      }
+
+      if (hintTile) {
+        hintTile.material[2].emissive.setHex(0x000000);
+      }
+      hintTile = best;
+      let pulse = 0;
+      const origEmissive = best.material[2].emissive.clone();
+
+      function doPulse() {
+        pulse += 0.15;
+        const intensity = (Math.sin(pulse) + 1) * 0.4;
+        best.material[2].emissive.setRGB(intensity, intensity * 0.8, 0);
+        best.scale.setScalar(1 + intensity * 0.08);
+        if (pulse < Math.PI * 4) {
+          requestAnimationFrame(doPulse);
+        } else {
+          best.material[2].emissive.copy(origEmissive);
+          best.scale.set(1, 1, 1);
+          hintTile = null;
+        }
+      }
+      doPulse();
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const s = String(elapsed % 60).padStart(2, '0');
+        document.getElementById('timer').textContent = `\( {m}: \){s}`;
+      }, 200);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function celebrate() {
+      tiles.forEach((t, i) => {
+        setTimeout(() => {
+          let p = 0;
+          const baseY = t.position.y;
+          function jump() {
+            p += 0.1;
+            t.position.y = baseY + Math.sin(p * Math.PI) * 0.6;
+            t.rotation.y += 0.2;
+            if (p < 1) requestAnimationFrame(jump);
+            else {
+              t.position.y = baseY;
+              t.rotation.y = 0;
+            }
+          }
+          jump();
+        }, i * 60);
+      });
+    }
+
+    function onPointerDown(e) {
+      if (isAnimating || gameWon) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(tiles);
+
+      if (intersects.length > 0) {
+        const tile = intersects[0].object;
+        moveTile(tile.userData.row, tile.userData.col);
+      }
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const t = Date.now() * 0.0003;
+      camera.position.x = Math.sin(t) * 0.4;
+      camera.position.y = 5.5 + Math.sin(t * 0.7) * 0.15;
+      camera.lookAt(0, 0, 0);
+
+      tiles.forEach((tile, i) => {
+        if (!isAnimating) {
+          tile.position.y = BOARD_Y + 0.18 + Math.sin(t * 2 + i * 0.5) * 0.02;
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    document.fonts.ready.then(() => {
+      init();
+    });
+  </script>
+</body>
+</html>
